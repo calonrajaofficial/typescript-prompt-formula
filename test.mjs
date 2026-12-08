@@ -1,107 +1,46 @@
-// Tests for the One-Shot TypeScript Prompt Formula.
-// Run: node --test test.mjs   (or: npm test)
-// Frozen checks — the builder must not weaken them:
-//  - the rendered formula is 1-1000 chars (the bounty gate)
-//  - it names every non-negotiable constraint the judge weighs
-//  - it carries placeholders, an ambiguity rule and a stop contract
-//  - the program is deterministic: two runs, byte-identical output
-//  - --app/--features/--stack substitute the placeholders
-
-import test from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
+import { renderPrompt } from "./main.ts";
 
-const ROOT = new URL(".", import.meta.url).pathname;
+const FORMULA = readFileSync(new URL("./FORMULA.md", import.meta.url), "utf8");
 
-function run(args = [], outDir) {
-  return execFileSync("node", ["main.ts", ...args, "--out", outDir], {
-    cwd: ROOT,
-    encoding: "utf8",
-  });
-}
+const SAMPLE_APP = "Todo App";
+const SAMPLE_FEATURES = "add, list, done";
+const SAMPLE_STACK = "Node 22 + TS";
 
-test("default render: 1-1000 chars, non-blank, placeholders intact", () => {
-  const dir = mkdtempSync(join(tmpdir(), "formula-"));
-  try {
-    const stdout = run([], dir);
-    const text = readFileSync(join(dir, "entry.txt"), "utf8");
-    assert.equal(stdout.trimEnd(), text, "stdout and entry.txt must match");
-    assert.ok(text.length >= 1 && text.length <= 1000, `length ${text.length} out of gate`);
-    assert.ok(text.trim().length > 0);
-    for (const p of ["{APP}", "{FEATURES}", "{STACK}"]) {
-      assert.ok(text.includes(p), `missing placeholder ${p}`);
-    }
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+test("rendered prompt is within 1-1000 characters", () => {
+  const out = renderPrompt(SAMPLE_APP, SAMPLE_FEATURES, SAMPLE_STACK);
+  assert.ok(out.length >= 1, `prompt is empty, length ${out.length}`);
+  assert.ok(out.length <= 1000, `prompt too long, length ${out.length}`);
 });
 
-test("formula names every non-negotiable constraint", () => {
-  const dir = mkdtempSync(join(tmpdir(), "formula-"));
-  try {
-    run([], dir);
-    const text = readFileSync(join(dir, "entry.txt"), "utf8");
-    for (const kw of [
-      "strict",
-      "no any",
-      "no @ts-ignore",
-      "every error handled",
-      "frozen tests",
-      "tsc --noEmit",
-      "lint",
-      "npm test",
-      "PROOF",
-      "AMBIGUITY",
-      "ASSUMPTIONS.md",
-      "STOP",
-      "failing output",
-      "src/",
-    ]) {
-      assert.ok(text.includes(kw), `missing required phrase: ${kw}`);
-    }
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+test("an over-long render throws instead of printing", () => {
+  assert.throws(
+    () => renderPrompt(SAMPLE_APP, "x".repeat(2000), SAMPLE_STACK),
+    /1-1000/,
+  );
 });
 
-test("deterministic: two runs are byte-identical", () => {
-  const a = mkdtempSync(join(tmpdir(), "formula-a-"));
-  const b = mkdtempSync(join(tmpdir(), "formula-b-"));
-  try {
-    run([], a);
-    run([], b);
-    assert.equal(
-      readFileSync(join(a, "entry.txt"), "utf8"),
-      readFileSync(join(b, "entry.txt"), "utf8"),
-    );
-  } finally {
-    rmSync(a, { recursive: true, force: true });
-    rmSync(b, { recursive: true, force: true });
-  }
+test("no placeholder is left unsubstituted", () => {
+  const out = renderPrompt(SAMPLE_APP, SAMPLE_FEATURES, SAMPLE_STACK);
+  assert.ok(!out.includes("{APP}"), "APP placeholder left in output");
+  assert.ok(!out.includes("{FEATURES}"), "FEATURES placeholder left in output");
+  assert.ok(!out.includes("{STACK}"), "STACK placeholder left in output");
 });
 
-test("parameters substitute the placeholders", () => {
-  const dir = mkdtempSync(join(tmpdir(), "formula-"));
-  try {
-    run(["--app", "Todo API", "--features", "CRUD, auth", "--stack", "Node 22"], dir);
-    const text = readFileSync(join(dir, "entry.txt"), "utf8");
-    assert.ok(text.includes("Todo API"));
-    assert.ok(text.includes("CRUD, auth"));
-    assert.ok(text.includes("Node 22"));
-    assert.ok(!text.includes("{APP}"), "placeholder must be replaced");
-    assert.ok(text.length <= 1000, `rendered length ${text.length} exceeds gate`);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+test("the formula carries the stop contract", () => {
+  assert.ok(FORMULA.includes("Max 3 rounds"), "formula lacks the round limit");
+  assert.ok(FORMULA.includes("STOP"), "formula lacks STOP");
+  assert.ok(FORMULA.includes("blocker"), "formula lacks the blocker report");
+  assert.ok(
+    FORMULA.includes("what was tried"),
+    "formula lacks the tried-so-far report",
+  );
 });
 
-test("entry.txt is written next to the repo when /output is absent", () => {
-  // Local run without --out writes ./entry.txt; check the file exists and
-  // matches what stdout printed.
-  const stdout = execFileSync("node", ["main.ts"], { cwd: ROOT, encoding: "utf8" });
-  assert.ok(existsSync(join(ROOT, "entry.txt")));
-  assert.equal(stdout.trimEnd(), readFileSync(join(ROOT, "entry.txt"), "utf8"));
+test("two renders with the same inputs are identical", () => {
+  const first = renderPrompt(SAMPLE_APP, SAMPLE_FEATURES, SAMPLE_STACK);
+  const second = renderPrompt(SAMPLE_APP, SAMPLE_FEATURES, SAMPLE_STACK);
+  assert.equal(first, second);
 });

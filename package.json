@@ -1,1 +1,1 @@
-{"description":"A small program that writes out a reusable one-shot TypeScript prompt formula","engines":{"node":">=22.18"},"license":"MIT","name":"typescript-prompt-formula","scripts":{"start":"node main.ts","test":"node --test test.mjs"},"type":"module","version":"1.0.0"}
+{"description":"One-shot TypeScript prompt formula for the make.fun bounty","name":"typescript-prompt-formula","scripts":{"start":"node main.ts","test":"node --test test.mjs"},"type":"module","version":"1.0.0"}

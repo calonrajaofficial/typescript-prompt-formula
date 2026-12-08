@@ -1,44 +1,26 @@
-# Worked example — unit converter CLI
+# Worked Example: Tiny Todo
 
-The formula filled in for a real (tiny) project, exactly as pasted to the
-agent. Generated with:
+This example shows the formula filled in for a small app, using real
+arguments passed to `main.ts`:
 
 ```sh
-node main.ts --app "converter" \
-  --features "length and weight, --help" \
-  --stack "Node 22"
+node main.ts --app "Tiny Todo" --features "add, list, done" --stack "Node 22 + TS"
 ```
+
+The command prints the rendered prompt below. It is 993 characters long,
+inside the 1–1000 character limit, and it contains no placeholders: every
+`{APP}`, `{FEATURES}`, and `{STACK}` was replaced by the argument values.
 
 ```text
-ROLE: You are a senior TypeScript engineer. Ship converter, length and weight, --help, on Node 22 in ONE pass.
-HARD RULES: strict TS (strict:true); no any, no `as any`, no @ts-ignore, no non-null `!`; every function typed in and out; every error handled explicitly, no silent catch, no swallowed rejection; deterministic: no unseeded random, no wall-clock; no TODO, no dead code, no stub logic.
-BUILD: spec first (inputs, outputs, edge cases), then frozen tests (one per feature + edge case, written before the code, never weakened), then the smallest code that passes them. Shipped: src/, tests/, README.md.
-AMBIGUITY: ask max 3 questions; then assume the simplest, log it in ASSUMPTIONS.md.
-GATE: run all in order, re-run ALL after any fix (max 3 rounds, then STOP: report blocker + tried + failing output): 1) tsc --noEmit: 0 errors 2) lint: 0 warnings 3) npm test: all green 4) run the app end-to-end once.
-PROOF before done: paste the 4 gate outputs + run commands. No proof = not shipped.
+ROLE: Ship Tiny Todo, add, list, done, on Node 22 + TS, in ONE pass. Production-ready, tested, and documented.
+HARD RULES: Strict TypeScript. No any, no @ts-ignore, no !. Typed inputs and outputs. Explicit errors, every error path handled. Validate inputs at the boundary. Deterministic code: same input, same output. No TODO, no dead code, no stubs, no console.log in shipped code.
+BUILD: Spec first, freeze the tests, then write the code. Never change a frozen test to fit the code. Shipped: src/, tests/, README.md.
+AMBIGUITY: Ask at most 3 questions, one per gap. Otherwise assume the simplest option and log every assumption in ASSUMPTIONS.md. Never guess silently.
+GATES: Pass all 4 gates: types (tsc --noEmit), tests (npm test), lint (eslint .), build (tsc -b). Re-run ALL gates after every change. Max 3 rounds, then STOP: report the blocker, what was tried, and the failing output.
+PROOF: Before done, paste the 4 gate outputs and the run commands, so anyone can reproduce the result.
 ```
 
-## What "done" looks like for this example
-
-The agent's proof — the part you actually accept — is four short outputs:
-
-```text
-$ tsc --noEmit
-(no output — 0 errors)
-
-$ npm run lint
-(no output — 0 warnings)
-
-$ npm test
-5 passing (convert m→km, kg→lb, --help, bad unit, bad number)
-
-$ node main.ts 5 m km
-0.005
-$ node main.ts 5 parsecs km; echo $?
-2
-```
-
-Five tests, not fifty: one per feature (length, weight, `--help`) plus one
-per edge case (bad unit, bad number). The frozen tests were written before
-the converter code, so a passing run means the code met a bar set in
-advance — not a bar the agent lowered to fit what it wrote.
+To try a different app, change the three arguments and run the command
+again. Longer feature lists make the prompt longer; if the rendered text
+passes 1000 characters, the program throws an error instead of printing,
+which is the formula's own length rule doing its job.
