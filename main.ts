@@ -43,7 +43,7 @@ export function parseArgs(argv: string[]): PromptInputs {
     }
   }
   return {
-    app: values.app ?? "Todos",
+    app: values.app ?? "Tasks",
     features: values.features ?? "list, done",
     stack: values.stack ?? "Node 22",
   };
